@@ -24,14 +24,14 @@ class _HomeScreenState extends State<HomeScreen> {
       Navigator.push(context, MaterialPageRoute(builder: (_) => WheelScreen(store: widget.store, rouletteId: r.id)));
 
   Future<void> _create() async {
-    final r = await Navigator.push<Roulette>(context, MaterialPageRoute(builder: (_) => const EditScreen()));
+    final r = await Navigator.push<Roulette>(context, MaterialPageRoute(builder: (_) => EditScreen(storage: widget.store.storage)));
     if (r == null || !mounted) return;
     await widget.store.add(r);
     if (mounted) _open(r);
   }
 
   Future<void> _edit(Roulette r) async {
-    final edited = await Navigator.push<Roulette>(context, MaterialPageRoute(builder: (_) => EditScreen(initial: r)));
+    final edited = await Navigator.push<Roulette>(context, MaterialPageRoute(builder: (_) => EditScreen(initial: r, storage: widget.store.storage)));
     if (edited != null) await widget.store.update(edited);
   }
 

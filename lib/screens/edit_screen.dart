@@ -1,12 +1,17 @@
 import 'package:flutter/material.dart';
 
 import '../l10n/strings.dart';
+import '../ads/ad_manager.dart';
 import '../model/roulette.dart';
+import '../services/storage.dart';
 
 /// 룰렛 만들기 / 편집. 저장하면 [Roulette] 을 돌려준다 (저장은 호출한 쪽에서).
 class EditScreen extends StatefulWidget {
   final Roulette? initial;
-  const EditScreen({super.key, this.initial});
+
+  /// 항목 수 늘리기(광고 보상) 상태를 읽고 저장할 곳. 없으면 기본 한도만.
+  final Storage? storage;
+  const EditScreen({super.key, this.initial, this.storage});
 
   @override
   State<EditScreen> createState() => _EditScreenState();
@@ -21,6 +26,38 @@ class _EditScreenState extends State<EditScreen> {
   bool _dirty = false;
 
   S get _s => S.of(context);
+
+  int get _max => widget.storage?.moreItems == true ? Roulette.maxItemsPlus : Roulette.maxItems;
+
+  /// 기본 한도에 닿았을 때: 광고 보고 한도를 늘릴지 묻는다.
+  Future<void> _offerMoreItems() async {
+    final s = _s;
+    final watch = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(s.moreItemsTitle),
+        content: Text(s.moreItemsBody(Roulette.maxItems, Roulette.maxItemsPlus)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(s.cancel)),
+          FilledButton.icon(
+            onPressed: () => Navigator.pop(ctx, true),
+            icon: const Icon(Icons.play_circle_outline),
+            label: Text(s.watchAd),
+          ),
+        ],
+      ),
+    );
+    if (watch != true || !mounted) return;
+    final shown = AdManager.instance.showRewarded(
+      onReward: () async {
+        await widget.storage?.unlockMoreItems();
+        if (!mounted) return;
+        setState(() {});
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.moreItemsDone(Roulette.maxItemsPlus))));
+      },
+    );
+    if (!shown) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.adNotReady)));
+  }
 
   @override
   void initState() {
@@ -50,8 +87,12 @@ class _EditScreenState extends State<EditScreen> {
   }
 
   void _add() {
-    if (_items.length >= Roulette.maxItems) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_s.maxItems(Roulette.maxItems))));
+    if (_items.length >= _max) {
+      if (widget.storage != null && _max < Roulette.maxItemsPlus) {
+        _offerMoreItems();
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_s.maxItems(_max))));
+      }
       return;
     }
     setState(() {
@@ -201,7 +242,7 @@ class _EditScreenState extends State<EditScreen> {
                 children: [
                   Text(s.items, style: Theme.of(context).textTheme.titleMedium),
                   const SizedBox(width: 8),
-                  Text('${_items.length} / ${Roulette.maxItems}',
+                  Text('${_items.length} / $_max',
                       style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
                 ],
               ),
@@ -215,7 +256,7 @@ class _EditScreenState extends State<EditScreen> {
                     SizeTransition(sizeFactor: anim, child: _row(context, i, _items[i], _focus[i])),
               ),
               OutlinedButton.icon(
-                onPressed: _items.length < Roulette.maxItems ? _add : null,
+                onPressed: _items.length < Roulette.maxItemsPlus ? _add : null,
                 icon: const Icon(Icons.add_rounded),
                 label: Text(s.addItem),
               ),

@@ -241,10 +241,88 @@ class _WheelScreenState extends State<WheelScreen> with SingleTickerProviderStat
     }
   }
 
+  // ------------------------------------------------------------------ 순서 정하기 (광고 보상, 하루)
+
+  Future<void> _order() async {
+    final r = _roulette;
+    if (r == null) return;
+    final s = _s;
+    final storage = widget.store.storage;
+    if (!storage.orderUnlockedToday) {
+      final watch = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(s.order),
+          content: Text(s.orderBody),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(s.cancel)),
+            FilledButton.icon(
+              onPressed: () => Navigator.pop(ctx, true),
+              icon: const Icon(Icons.play_circle_outline),
+              label: Text(s.watchAd),
+            ),
+          ],
+        ),
+      );
+      if (watch != true || !mounted) return;
+      final shown = AdManager.instance.showRewarded(
+        onReward: () async {
+          await storage.unlockOrderToday();
+          if (mounted) _showOrder();
+        },
+      );
+      if (!shown) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.adNotReady)));
+      return;
+    }
+    _showOrder();
+  }
+
+  Future<void> _showOrder() async {
+    final r = _roulette;
+    if (r == null) return;
+    final s = _s;
+    var list = List.of(r.items)..shuffle(_rng);
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setD) {
+          final cs = Theme.of(ctx).colorScheme;
+          return AlertDialog(
+            title: Text(s.order),
+            content: SizedBox(
+              width: double.maxFinite,
+              child: ListView.builder(
+                shrinkWrap: true,
+                itemCount: list.length,
+                itemBuilder: (_, i) => ListTile(
+                  dense: true,
+                  leading: CircleAvatar(
+                    radius: 14,
+                    backgroundColor: cs.primaryContainer,
+                    child: Text('${i + 1}', style: TextStyle(color: cs.onPrimaryContainer, fontWeight: FontWeight.w800)),
+                  ),
+                  title: Text(list[i]),
+                ),
+              ),
+            ),
+            actions: [
+              TextButton.icon(
+                onPressed: () => setD(() => list = List.of(r.items)..shuffle(_rng)),
+                icon: const Icon(Icons.shuffle_rounded),
+                label: Text(s.orderAgain),
+              ),
+              FilledButton(onPressed: () => Navigator.pop(ctx), child: Text(s.close)),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
   Future<void> _edit() async {
     final r = _roulette;
     if (r == null || _spinning) return;
-    final edited = await Navigator.push<Roulette>(context, MaterialPageRoute(builder: (_) => EditScreen(initial: r)));
+    final edited = await Navigator.push<Roulette>(context, MaterialPageRoute(builder: (_) => EditScreen(initial: r, storage: widget.store.storage)));
     if (edited == null || !mounted) return;
     await widget.store.update(edited);
     setState(() {
@@ -270,6 +348,7 @@ class _WheelScreenState extends State<WheelScreen> with SingleTickerProviderStat
           appBar: AppBar(
             title: Text(r.title, maxLines: 1, overflow: TextOverflow.ellipsis),
             actions: [
+              IconButton(tooltip: s.order, icon: const Icon(Icons.format_list_numbered_rounded), onPressed: _spinning ? null : _order),
               IconButton(tooltip: s.theme, icon: const Icon(Icons.palette_outlined), onPressed: _spinning ? null : _showThemes),
               IconButton(tooltip: s.edit, icon: const Icon(Icons.edit_outlined), onPressed: _spinning ? null : _edit),
             ],

@@ -11,6 +11,8 @@ class Storage {
   static const _kTheme = 'theme';
   static const _kUnlocked = 'unlocked_themes';
   static const _kSeeded = 'seeded';
+  static const _kMoreItems = 'more_items';
+  static const _kOrderDay = 'order_day';
 
   final SharedPreferences _prefs;
   Storage(this._prefs);
@@ -44,4 +46,17 @@ class Storage {
 
   Set<String> get unlockedThemes => (_prefs.getStringList(_kUnlocked) ?? const []).toSet();
   Future<void> unlockTheme(String id) => _prefs.setStringList(_kUnlocked, {...unlockedThemes, id}.toList());
+
+  /// 광고 보상: 항목을 [Roulette.maxItemsPlus] 개까지 (영구).
+  bool get moreItems => _prefs.getBool(_kMoreItems) ?? false;
+  Future<void> unlockMoreItems() => _prefs.setBool(_kMoreItems, true);
+
+  /// 광고 보상: "순서 정하기"를 오늘 하루 계속 쓸 수 있는 날짜 (yyyy-m-d).
+  static String _today() {
+    final d = DateTime.now();
+    return '${d.year}-${d.month}-${d.day}';
+  }
+
+  bool get orderUnlockedToday => _prefs.getString(_kOrderDay) == _today();
+  Future<void> unlockOrderToday() => _prefs.setString(_kOrderDay, _today());
 }

@@ -5,6 +5,9 @@ class Roulette {
   static const minItems = 2;
   static const maxItems = 20;
 
+  /// 광고를 한 번 보면 영구히 늘어나는 최대 항목 수.
+  static const maxItemsPlus = 30;
+
   final String id;
   String title;
   List<String> items;

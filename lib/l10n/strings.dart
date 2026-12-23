@@ -105,6 +105,22 @@ class S {
         '请至少添加 $min 个选项。',
       );
   String maxItems(int max) => _t('Up to $max items.', '최대 $max개까지 가능해요.', '最大$max個までです。', '最多 $max 个选项。');
+  String get moreItemsTitle => _t('More items', '항목 늘리기', '項目を増やす', '增加选项');
+  String moreItemsBody(int from, int to) => _t(
+        'Watch a short ad to raise the limit from $from to $to items forever.',
+        '짧은 광고를 보면 항목을 $from개에서 $to개까지 영구히 넣을 수 있어요.',
+        '短い広告を見ると項目の上限が$from個から$to個に永久に増えます。',
+        '观看一段短广告，选项上限从 $from 个永久提升到 $to 个。',
+      );
+  String moreItemsDone(int to) => _t('You can now add up to $to items!', '이제 $to개까지 넣을 수 있어요!', '$to個まで追加できるようになりました！', '现在最多可添加 $to 个选项！');
+  String get order => _t('Decide order', '순서 정하기', '順番を決める', '决定顺序');
+  String get orderBody => _t(
+        'Shuffle every item into a random order (turns, presentations, teams…).\nWatch a short ad to use it all day today.',
+        '모든 항목을 무작위 순서로 한 번에 정해요 (발표 순서, 차례, 조 나누기…).\n짧은 광고를 보면 오늘 하루 계속 쓸 수 있어요.',
+        'すべての項目をランダムな順番に並べます（発表順・順番・チーム分け…）。\n短い広告を見ると今日一日使えます。',
+        '把所有选项一次性随机排序（发言顺序、轮次、分组…）。\n观看一段短广告即可今天全天使用。',
+      );
+  String get orderAgain => _t('Shuffle again', '다시 정하기', 'もう一度', '重新排序');
   String get discardTitle => _t('Discard changes?', '변경 내용을 버릴까요?', '変更を破棄しますか？', '放弃更改？');
   String get discard => _t('Discard', '버리기', '破棄', '放弃');
   String get shuffle => _t('Shuffle', '섞기', 'シャッフル', '打乱');
